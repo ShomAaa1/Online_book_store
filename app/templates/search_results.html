@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Результаты поиска{% endblock %}
+
+{% block content %}
+<h2>Результаты поиска по "{{ query }}"</h2>
+
+{% if books %}
+    <ul class="list-group">
+        {% for book in books %}
+            <li class="list-group-item">
+                <a href="{{ url_for('main.book_detail', book_id=book.id) }}">{{ book.title }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p>Ничего не найдено.</p>
+{% endif %}
+{% endblock %}

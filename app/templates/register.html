@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Регистрация{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <h2 class="mb-4 text-center">Регистрация</h2>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="mb-3">
+                {% for message in messages %}
+                    <div class="alert alert-warning text-center">{{ message }}</div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% if step == 1 %}
+        <!-- Шаг 1: ввод данных -->
+        <form method="POST" action="{{ url_for('auth.register') }}">
+            {{ form.hidden_tag() }}
+
+            <div class="mb-3">
+                {{ form.first_name.label(class="form-label") }}
+                {{ form.first_name(class="form-control", placeholder="Введите имя") }}
+            </div>
+
+            <div class="mb-3">
+                {{ form.last_name.label(class="form-label") }}
+                {{ form.last_name(class="form-control", placeholder="Введите фамилию") }}
+            </div>
+
+            <div class="mb-3">
+                {{ form.email.label(class="form-label") }}
+                {{ form.email(class="form-control", placeholder="Введите email") }}
+            </div>
+
+            <div class="mb-3">
+                {{ form.phone.label(class="form-label") }}
+                {{ form.phone(class="form-control", placeholder="Введите номер телефона") }}
+            </div>
+
+            <div class="mb-3">
+                {{ form.password.label(class="form-label") }}
+                {{ form.password(class="form-control", placeholder="Введите пароль") }}
+            </div>
+
+            <div class="mb-3">
+                {{ form.confirm_password.label(class="form-label") }}
+                {{ form.confirm_password(class="form-control", placeholder="Повторите пароль") }}
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">Зарегистрироваться</button>
+        </form>
+
+        {% elif step == 2 %}
+        <!-- Шаг 2: подтверждение СМС -->
+        <form method="POST" action="{{ url_for('auth.verify_sms') }}">
+            <div class="mb-3">
+                <label class="form-label">Введите код из СМС</label>
+                <input type="text" name="sms_code" class="form-control" placeholder="0000">
+            </div>
+            <button type="submit" class="btn btn-success w-100">Подтвердить регистрацию</button>
+        </form>
+        {% endif %}
+
+        <p class="mt-3 text-center">
+            Уже есть аккаунт? <a href="{{ url_for('auth.login') }}">Войти</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

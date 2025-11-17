@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+<div class="container-fluid" style="margin-top: 70px;">
+    <div class="row gx-2">
+        <!-- Левая колонка: каталог -->
+        <div class="col-md-3">
+            <h4>Каталог</h4>
+            <ul class="list-unstyled">
+                {% for genre in genres %}
+                    <li>
+                        <a href="{{ url_for('main.show_genre', genre_id=genre.id) }}">{{ genre.name }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Правая колонка: поиск и кнопки -->
+        <div class="col-md-9">
+            <!-- Строка поиска и кнопки -->
+            <div class="d-flex mb-3 align-items-start">
+                <form class="d-flex flex-fill me-3" method="GET" action="{{ url_for('main.search') }}">
+                    <input type="search" name="q" class="form-control me-2" placeholder="Поиск книг...">
+                    <button type="submit" class="btn btn-outline-success">Найти</button>
+                </form>
+            
+                <div>
+                    {% if current_user.is_authenticated %}
+                        <a href="{{ url_for('main.orders') }}" class="btn btn-primary me-2">Заказы</a>
+                        <a href="{{ url_for('main.cart') }}" class="btn btn-secondary me-2">Корзина</a>
+                        <a href="{{ url_for('auth.logout') }}" class="btn btn-danger">Выход</a>
+                    {% else %}
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-primary me-2">Вход</a>
+                        <a href="{{ url_for('auth.register') }}" class="btn btn-secondary">Регистрация</a>
+                    {% endif %}
+                </div>
+            </div>
+            
+
+            <!-- Топ-3 недели -->
+            <h4>ТОП-3 продаж недели</h4>
+            <div class="row mb-4">
+                {% for book, sold_count in top_books %}
+                <div class="col-md-4">
+                    <div class="card mb-3">
+                        <img src="{{ url_for('static', filename='images/' + book.cover) }}" class="card-img-top" alt="{{ book.title }}">
+                        <div class="card-body">
+                            <h6 class="card-title">{{ book.title }}</h6>
+                            <p class="card-text">{{ book.author }}</p>
+                            <p>Продано: {{ sold_count }} экземпляров</p>
+                            <p>{{ book.price }} ₽</p>
+                            <a href="{{ url_for('main.book_detail', book_id=book.id) }}" class="btn btn-sm btn-primary">Подробнее</a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Каталог жанров с обложками -->
+            <h4>Разделы каталога</h4>
+            <div class="row mb-4">
+                {% for genre in genres %}
+                <div class="col-md-3 text-center mb-3">
+                    <a href="{{ url_for('main.show_genre', genre_id=genre.id) }}">
+                        <img src="{{ genre.cover if genre.cover else '/static/images/default.jpg' }}"
+                            class="img-fluid rounded mb-2" style="height:150px; object-fit:cover;"
+                            alt="{{ genre.name }}">
+                        <p>{{ genre.name }}</p>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Контакты, доставка, оплата -->
+            <div class="bg-dark text-white p-3 mt-4">
+                <div class="row text-center">
+                    <div class="col-md-4">
+                        <strong>Контакты:</strong><br>
+                        +7 (999) 123-45-67<br>
+                        info@bookstore.ru
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Доставка:</strong><br>
+                        Самовывоз / До двери
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Оплата:</strong><br>
+                        Банковские карты, Онлайн-оплата
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>  
+{% endblock %}

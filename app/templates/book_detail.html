@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }}{% endblock %}
+
+{% block content %}
+<div class="card mb-3">
+    <div class="row g-0">
+        <div class="col-md-4">
+            <img src="{{ url_for('static', filename='images/' + book.cover) }}" class="img-fluid rounded-start" alt="{{ book.title }}">
+        </div>
+        <div class="col-md-8">
+            <div class="card-body">
+                <h5 class="card-title">{{ book.title }}</h5>
+                <p class="card-text"><strong>Автор:</strong> {{ book.author }}</p>
+                <p class="card-text"><strong>Год:</strong> {{ book.year }}</p>
+                <p class="card-text"><strong>Цена:</strong> {{ book.price }} ₽</p>
+                <p class="card-text"><strong>Оценка:</strong> {{ "%.1f"|format(book.average_rating()) }} ({{ book.reviews|length }} отзывов)</p>
+                <a href="{{ url_for('main.add_to_cart', book_id=book.id) }}" class="btn btn-primary">В корзину</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

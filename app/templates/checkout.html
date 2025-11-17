@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Оформление заказа{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2 class="mb-4">Оформление заказа</h2>
+
+    <div class="row">
+        <!-- Левая колонка: форма заказа -->
+        <div class="col-md-6">
+            <form action="{{ url_for('main.confirm_order') }}" method="post" class="needs-validation" novalidate>
+                
+                <div class="mb-3">
+                    <label for="full_name" class="form-label">Фамилия и имя</label>
+                    <input type="text" class="form-control" id="full_name" name="full_name" required>
+                    <div class="invalid-feedback">Пожалуйста, введите ваше имя.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="phone" class="form-label">Номер телефона</label>
+                    <input type="text" class="form-control" id="phone" name="phone" required>
+                    <div class="invalid-feedback">Пожалуйста, введите номер телефона.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="delivery_type" class="form-label">Способ доставки</label>
+                    <select class="form-select" id="delivery_type" name="delivery_type" required>
+                        <option value="">Выберите способ доставки</option>
+                        <option value="Самовывоз">Самовывоз</option>
+                        <option value="До двери">До двери</option>
+                    </select>
+                    <div class="invalid-feedback">Выберите способ доставки.</div>
+                </div>
+
+                <div class="mb-3" id="pickup_point_div" style="display:none;">
+                    <label for="pickup_point" class="form-label">Выберите пункт выдачи</label>
+                    <select class="form-select" id="pickup_point" name="pickup_point">
+                        <option value="">Выберите пункт</option>
+                        <option value="Пункт А">Пункт А</option>
+                        <option value="Пункт Б">Пункт Б</option>
+                        <option value="Пункт В">Пункт В</option>
+                    </select>
+                </div>
+                
+                <!-- Адрес для доставки -->
+                <div class="mb-3" id="address_div" style="display:none;">
+                    <label for="address" class="form-label">Адрес доставки</label>
+                    <input type="text" class="form-control" id="address" name="address">
+                </div>
+
+                <div class="mb-3">
+                    <label for="delivery_date" class="form-label">Дата доставки</label>
+                    <input type="date" class="form-control" id="delivery_date" name="delivery_date" required>
+                    <div class="invalid-feedback">Укажите дату доставки.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Способ оплаты</label>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="payment_method" id="cash" value="Наличные" required>
+                        <label class="form-check-label" for="cash">
+                            Наличные
+                        </label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="payment_method" id="card" value="Карта" required>
+                        <label class="form-check-label" for="card">
+                            Карта
+                        </label>
+                    </div>
+                    <div class="invalid-feedback">Выберите способ оплаты.</div>                </div>
+
+                <h4>Сумма заказа: <strong>{{ total_price }} ₽</strong></h4>
+
+                {% for item in items %}
+                    <input type="hidden" name="items_hidden" value="{{ item.id }}">
+                {% endfor %}
+
+                <button type="submit" class="btn btn-success mt-3">Подтвердить и оформить заказ</button>
+                <a href="{{ url_for('main.orders') }}" class="btn btn-secondary mt-3 ms-2">Мои заказы</a>
+            </form>
+        </div>
+
+        <!-- Правая колонка: выбранные товары -->
+        <div class="col-md-6">
+            <h4>Ваши товары</h4>
+            <ul class="list-group">
+                {% for item in items %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        {{ item.book.title }} — {{ item.quantity }} шт.
+                        <span>{{ (item.book.price * item.quantity)|round(2) }} ₽</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+// Простейшая валидация формы Bootstrap
+(function () {
+    'use strict'
+    var forms = document.querySelectorAll('.needs-validation')
+    Array.prototype.slice.call(forms)
+        .forEach(function (form) {
+            form.addEventListener('submit', function (event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault()
+                    event.stopPropagation()
+                }
+                form.classList.add('was-validated')
+            }, false)
+        })
+})();
+
+$(function() {
+    function toggleDeliveryFields() {
+        const type = $('#delivery_type').val();
+        if (type === 'Самовывоз') {
+            $('#pickup_point_div').show();
+            $('#address_div').hide();
+            $('#address').val(''); // очищаем
+        } else if (type === 'До двери') {
+            $('#pickup_point_div').hide();
+            $('#pickup_point').val(''); // очищаем
+            $('#address_div').show();
+        } else {
+            $('#pickup_point_div, #address_div').hide();
+            $('#pickup_point, #address').val('');
+        }
+    }
+
+    $('#delivery_type').on('change', toggleDeliveryFields);
+
+    // на случай, если форма уже заполнена
+    toggleDeliveryFields();
+});
+</script>
+{% endblock %}

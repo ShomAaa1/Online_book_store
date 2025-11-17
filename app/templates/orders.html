@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Мои заказы{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2 class="mb-4">Мои заказы</h2>
+
+    {% if orders %}
+        <div class="list-group">
+
+            {% for order in orders %}
+                <div class="list-group-item mb-3 shadow-sm p-4 rounded">
+
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4>Заказ №{{ order.id }}</h4>
+                        <span class="badge bg-primary fs-6">{{ order.status }}</span>
+                    </div>
+
+                    <p class="text-muted mb-1">
+                        Оформлен: {{ order.date.strftime("%d.%m.%Y %H:%M") }}
+                    </p>
+                    <p class="mb-1"><strong>Доставка:</strong> {{ order.delivery_type }}</p>
+                    <p class="mb-1"><strong>Дата доставки:</strong> {{ order.delivery_date }}</p>
+                    <p class="mb-1"><strong>Оплата:</strong> {{ order.payment_method }}</p>
+                    <p class="mb-3"><strong>Телефон:</strong> {{ order.phone }}</p>
+
+                    <h5>Товары:</h5>
+                    <ul class="list-group mb-3">
+                        {% for item in order.items %}
+                            <li class="list-group-item d-flex justify-content-between">
+                                {{ item.book.title }} — {{ item.quantity }} шт.
+                                <span>{{ (item.price * item.quantity)|round(2) }} ₽</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+
+                    <h4 class="text-end">
+                        Сумма: <strong>{{ order.total_price }} ₽</strong>
+                    </h4>
+                </div>
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+        <div class="alert alert-info">
+            У вас пока нет заказов.
+        </div>
+    {% endif %}
+
+    <a href="{{ url_for('main.cart') }}" class="btn btn-secondary mt-3">Вернуться в корзину</a>
+</div>
+{% endblock %}

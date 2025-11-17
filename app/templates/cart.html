@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}Корзина{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Ваша корзина</h2>
+
+{% if items %}
+<form id="cart-form" method="POST" action="{{ url_for('main.checkout') }}">
+    <table class="table table-bordered align-middle">
+        <thead>
+            <tr>
+                <th><input type="checkbox" id="select-all"></th>
+                <th>Обложка</th>
+                <th>Название</th>
+                <th>Автор</th>
+                <th>Год</th>
+                <th>Цена</th>
+                <th>Количество</th>
+                <th>Сумма</th>
+                <th>Удалить</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr id="item-{{ item.id }}">
+                <td><input type="checkbox" class="item-checkbox" value="{{ item.id }}"></td>
+                <td><img src="{{ item.book.cover_url or '/static/images/default.jpg' }}" width="50"></td>
+                <td>{{ item.book.title }}</td>
+                <td>{{ item.book.author }}</td>
+                <td>{{ item.book.year }}</td>
+                <td class="price">{{ item.book.price|float|round(2) }} ₽</td>
+
+                <td>
+                    <div class="d-flex align-items-center">
+                        <button type="button" class="btn btn-sm btn-secondary me-1 decrease" data-id="{{ item.id }}">-</button>
+                        <input type="text" class="form-control text-center quantity" 
+                            value="{{ item.quantity }}" data-id="{{ item.id }}" style="width:50px;">
+                        <button type="button" class="btn btn-sm btn-secondary ms-1 increase" data-id="{{ item.id }}">+</button>
+                    </div>
+                </td>
+
+                <td class="total">{{ (item.book.price|float * item.quantity)|round(2) }} ₽</td>
+
+                <td>
+                    <button type="button" class="btn btn-danger btn-sm delete_item" data-id="{{ item.id }}">
+                        Удалить
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+
+        <tfoot>
+            <tr>
+                <td colspan="7" class="text-end"><strong>Итог выбранных товаров:</strong></td>
+                <td id="selected-grand-total">0 ₽</td>
+                <td></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <input type="hidden" name="selected_items" id="selected-items">
+
+    <div class="d-flex justify-content-between mt-3">
+        <div>Выбрано товаров: <span id="selected-count">0</span></div>
+        <!-- <form action="{{ url_for('main.checkout') }}" method="post">
+            {% for item in cart_items %}
+                <input type="checkbox" name="selected_items" value="{{ item.id }}">
+                {{ item.book.title }} — {{ item.quantity }} шт.  
+                <br>
+            {% endfor %}
+            
+            <button type="submit" class="btn btn-primary">Оформить заказ</button>
+        </form> -->
+        <button type="submit" class="btn btn-primary mt-3">Оформить заказ</button>
+    </div>
+</form>
+
+<!-- Модальное окно -->
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Подтверждение</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">Удалить товар?</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Нет</button>
+          <button type="button" class="btn btn-danger" id="confirm-delete-yes">Да</button>
+        </div>
+      </div>
+    </div>
+</div>
+
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(function() {
+
+    // подсчёт выбранных
+    function updateSelectedCount() {
+        $('#selected-count').text($('.item-checkbox:checked').length);
+    }
+
+    // итог выбранных
+    function updateSelectedTotal() {
+        let total = 0;
+        $('.item-checkbox:checked').each(function() {
+            let row = $(this).closest('tr');
+            let sum = parseFloat(row.find('.total').text().replace(' ₽',''));
+            total += sum;
+        });
+        $('#selected-grand-total').text(total.toFixed(2) + ' ₽');
+    }
+
+    // select all
+    $('#select-all').on('change', function() {
+        $('.item-checkbox').prop('checked', $(this).is(':checked'));
+        updateSelectedCount();
+        updateSelectedTotal();
+    });
+
+    $('.item-checkbox').on('change', function() {
+        updateSelectedCount();
+        updateSelectedTotal();
+    });
+
+    // обновление количества
+    function updateQuantity(id, action, quantity=null) {
+        $.post(`/update_cart/${id}`, {action, quantity}, function(data) {
+            if(data.success) {
+                const row = $(`#item-${id}`);
+                row.find('.quantity').val(data.quantity);
+                const price = parseFloat(row.find('.price').text().replace(' ₽',''));
+                row.find('.total').text((price * data.quantity).toFixed(2) + ' ₽');
+                updateSelectedTotal();
+            }
+        });
+    }
+
+    $('.increase').click(function() {
+        updateQuantity($(this).data('id'), 'increase');
+    });
+
+    $('.decrease').click(function() {
+        updateQuantity($(this).data('id'), 'decrease');
+    });
+
+    $('.quantity').change(function() {
+        updateQuantity($(this).data('id'), 'set', $(this).val());
+    });
+
+    let itemToDelete = null;
+
+    // удалить 1
+    $('.delete_item').click(function() {
+        itemToDelete = $(this).data('id');
+        $('#confirmDeleteModal .modal-body').text('Удалить этот товар?');
+        new bootstrap.Modal('#confirmDeleteModal').show();
+    });
+
+    // удалить выбранные
+    $('#delete-selected').click(function() {
+        const selected = $('.item-checkbox:checked').map(function(){return $(this).val()}).get();
+        if (!selected.length) return alert('Ничего не выбрано');
+        itemToDelete = selected;
+        $('#confirmDeleteModal .modal-body').text('Удалить выбранные товары?');
+        new bootstrap.Modal('#confirmDeleteModal').show();
+    });
+
+    // подтвердить
+    $('#confirm-delete-yes').click(function() {
+
+        // несколько
+        if (Array.isArray(itemToDelete)) {
+            let requests = itemToDelete.map(id => $.post(`/remove_from_cart/${id}`));
+
+            $.when.apply($, requests).done(function() {
+                itemToDelete.forEach(id => $(`#item-${id}`).remove());
+                checkEmpty();
+                updateSelectedCount();
+                updateSelectedTotal();
+            });
+
+        } else { 
+            // один
+            const id = itemToDelete;
+            $.post(`/remove_from_cart/${id}`, function(data) {
+                if (data.success) {
+                    $(`#item-${id}`).remove();
+                    checkEmpty();
+                    updateSelectedCount();
+                    updateSelectedTotal();
+                }
+            });
+        }
+
+        bootstrap.Modal.getInstance('#confirmDeleteModal').hide();
+        itemToDelete = null;
+    });
+
+    $('#cart-form').submit(function(e) {
+        const selected = $('.item-checkbox:checked').map(function() {
+            return $(this).val();
+        }).get().filter(v => v); // <-- убираем пустые строки
+
+        if(selected.length === 0) {
+            alert('Вы не выбрали товары для оформления заказа');
+            e.preventDefault();
+            return false;
+        }
+
+        $('#selected-items').val(selected.join(','));
+    });
+
+
+    // если корзина стала пустой — показываем сообщение
+    function checkEmpty() {
+        if ($('tbody tr').length === 0) {
+            window.location.href = "{{ url_for('main.cart') }}";
+        }
+    }
+
+});
+</script>
+
+{% else %}
+<p>Ваша корзина пуста.</p>
+<a href="{{ url_for('main.index') }}" class="btn btn-primary">Вернуться в каталог</a>
+{% endif %}
+{% endblock %}
